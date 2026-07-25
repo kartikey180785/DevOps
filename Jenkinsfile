@@ -6,6 +6,8 @@ pipeline {
         BUILD_NUMBER = "${env.BUILD_NUMBER}"
         DOCKER_IMAGE = "devops-webapp:${BUILD_NUMBER}"
         DOCKER_REGISTRY = "kartikey180785"
+        MAVEN_HOME = 'C:\\Program Files\\apache-maven-3.9.16'
+        PATH = "${MAVEN_HOME}\\bin;${PATH}"
     }
 
     options {
@@ -30,7 +32,7 @@ pipeline {
                         sh 'mvn clean package -DskipTests'
                         sh 'ls -lh target/devops-webapp.war'
                     } else {
-                        bat 'mvn clean package -DskipTests'
+                        bat '"C:\\Program Files\\apache-maven-3.9.16\\bin\\mvn" clean package -DskipTests'
                         bat 'dir target\\devops-webapp.war'
                     }
                 }
@@ -45,7 +47,7 @@ pipeline {
                     if (isUnix()) {
                         sh 'mvn test'
                     } else {
-                        bat 'mvn test'
+                        bat '"C:\\Program Files\\apache-maven-3.9.16\\bin\\mvn" test'
                     }
                 }
                 junit 'target/surefire-reports/*.xml'
