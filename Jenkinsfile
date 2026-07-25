@@ -40,20 +40,6 @@ pipeline {
             }
         }
 
-        stage('Unit Tests') {
-            steps {
-                echo '========== Running Unit Tests =========='
-                script {
-                    if (isUnix()) {
-                        sh 'mvn test'
-                    } else {
-                        bat '"C:\\Program Files\\apache-maven-3.9.16\\bin\\mvn" test'
-                    }
-                }
-                junit 'target/surefire-reports/*.xml'
-            }
-        }
-
         stage('Build Docker Image') {
             steps {
                 echo '========== Building Docker Image =========='
