@@ -6,4 +6,15 @@
          version="4.0">
     <display-name>DevOps Learning Web Application</display-name>
     <description>Sample Java web application deployed on Tomcat</description>
+    
+    <!-- Servlet Configuration -->
+    <servlet>
+        <servlet-name>WelcomeServlet</servlet-name>
+        <servlet-class>com.devops.servlet.WelcomeServlet</servlet-class>
+    </servlet>
+    
+    <servlet-mapping>
+        <servlet-name>WelcomeServlet</servlet-name>
+        <url-pattern>/</url-pattern>
+    </servlet-mapping>
 </web-app>
