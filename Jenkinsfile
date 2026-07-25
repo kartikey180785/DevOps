@@ -4,10 +4,11 @@ pipeline {
     environment {
         REPO_URL = 'https://github.com/kartikey180785/DevOps'
         BUILD_NUMBER = "${env.BUILD_NUMBER}"
-        DOCKER_IMAGE = "devops-webapp:${BUILD_NUMBER}"
-        DOCKER_REGISTRY = "kartikey180785"
+        TOMCAT_HOME = 'C:\\Users\\kartikey.lahim\\apache-tomcat-10.1.57'
+        TOMCAT_WEBAPPS = "${TOMCAT_HOME}\\webapps"
         MAVEN_HOME = 'C:\\Program Files\\apache-maven-3.9.16'
         PATH = "${MAVEN_HOME}\\bin;${PATH}"
+        JAVA_HOME = 'C:\\Program Files\\Java\\jdk-25.0.4'
     }
 
     options {
@@ -40,37 +41,42 @@ pipeline {
             }
         }
 
-        stage('Build Docker Image') {
+        stage('Deploy to Tomcat') {
             steps {
-                echo '========== Building Docker Image =========='
+                echo '========== Deploying WAR to Tomcat =========='
                 script {
                     if (isUnix()) {
-                        sh 'docker build -t ${DOCKER_IMAGE} .'
-                        sh 'docker images | grep devops-webapp'
+                        sh '''
+                            # Stop Tomcat (if needed)
+                            ${TOMCAT_HOME}/bin/shutdown.sh || true
+                            sleep 3
+                            
+                            # Remove old deployment
+                            rm -rf ${TOMCAT_WEBAPPS}/devops-webapp
+                            rm -f ${TOMCAT_WEBAPPS}/devops-webapp.war
+                            
+                            # Copy new WAR
+                            cp target/devops-webapp.war ${TOMCAT_WEBAPPS}/
+                            
+                            # Start Tomcat
+                            ${TOMCAT_HOME}/bin/startup.sh
+                            sleep 5
+                        '''
                     } else {
-                        bat 'docker build -t %DOCKER_IMAGE% .'
-                        bat 'docker images | find "devops-webapp"'
+                        bat '''
+                            REM Remove old deployment
+                            if exist "%TOMCAT_WEBAPPS%\\devops-webapp" rmdir /s /q "%TOMCAT_WEBAPPS%\\devops-webapp"
+                            if exist "%TOMCAT_WEBAPPS%\\devops-webapp.war" del /q "%TOMCAT_WEBAPPS%\\devops-webapp.war"
+                            
+                            REM Copy new WAR
+                            copy "target\\devops-webapp.war" "%TOMCAT_WEBAPPS%\\"
+                            
+                            echo WAR deployed to Tomcat
+                            timeout /t 5 /nobreak
+                        '''
                     }
                 }
-            }
-        }
-
-        stage('Deploy with Docker Compose') {
-            steps {
-                echo '========== Deploying with Docker Compose =========='
-                script {
-                    if (isUnix()) {
-                        sh 'docker-compose down || true'
-                        sh 'docker-compose up -d'
-                        sh 'sleep 10'
-                        sh 'docker-compose ps'
-                    } else {
-                        bat 'docker-compose down 2>nul || exit /b 0'
-                        bat 'docker-compose up -d'
-                        bat 'timeout /t 10 /nobreak'
-                        bat 'docker-compose ps'
-                    }
-                }
+                echo "Deployment to Tomcat completed"
             }
         }
 
@@ -80,13 +86,14 @@ pipeline {
                 script {
                     if (isUnix()) {
                         retry(5) {
-                            sh 'curl -f http://localhost:8080 || exit 1'
+                            sh 'curl -f http://localhost:8090/devops-webapp || exit 1'
                         }
                     } else {
                         retry(5) {
                             bat '''
                                 @echo off
-                                powershell -Command "try { $response = Invoke-WebRequest -Uri http://localhost:8080 -UseBasicParsing; if ($response.StatusCode -eq 200) { exit /b 0 } else { exit /b 1 } } catch { exit /b 1 }"
+                                powershell -Command "try { $response = Invoke-WebRequest -Uri http://localhost:8090/devops-webapp -UseBasicParsing; if ($response.StatusCode -eq 200) { exit /b 0 } else { exit /b 1 } } catch { exit /b 1 }"
+                                timeout /t 2 /nobreak
                             '''
                         }
                     }
@@ -99,19 +106,12 @@ pipeline {
     post {
         success {
             echo '========== Pipeline Execution Successful =========='
-            echo "Application deployed successfully!"
-            echo "Access the application at: http://localhost:8080"
+            echo "Application deployed successfully to Tomcat!"
+            echo "Access the application at: http://localhost:8090/devops-webapp"
         }
         failure {
             echo '========== Pipeline Execution Failed =========='
             echo "Build or deployment failed. Check logs above."
-            script {
-                if (isUnix()) {
-                    sh 'docker-compose logs || true'
-                } else {
-                    bat 'docker-compose logs 2>nul || exit /b 0'
-                }
-            }
         }
         always {
             echo '========== Cleaning workspace =========='
