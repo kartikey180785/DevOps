@@ -72,7 +72,7 @@ pipeline {
                             copy "target\\devops-webapp.war" "%TOMCAT_WEBAPPS%\\"
                             
                             echo WAR deployed to Tomcat
-                            timeout /t 5 /nobreak
+                            ping -n 6 127.0.0.1 >nul
                         '''
                     }
                 }
@@ -93,7 +93,7 @@ pipeline {
                             bat '''
                                 @echo off
                                 powershell -Command "try { $response = Invoke-WebRequest -Uri http://localhost:8090/devops-webapp -UseBasicParsing; if ($response.StatusCode -eq 200) { exit /b 0 } else { exit /b 1 } } catch { exit /b 1 }"
-                                timeout /t 2 /nobreak
+                                ping -n 3 127.0.0.1 >nul
                             '''
                         }
                     }
